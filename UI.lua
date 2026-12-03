@@ -2176,8 +2176,14 @@ function Vanta:Window(opts)
         local ok, img = pcall(Players.GetUserThumbnailAsync, Players, plr.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
         if ok and av.Parent then av.Image = img end
     end)
-    text({Text = plr.DisplayName, FontFace = F.Medium, TextSize = 11, Position = UDim2.fromOffset(42, 9), Size = UDim2.new(1, -48, 0, 13),
+    local displayName = text({Text = maskTitle(plr.DisplayName), FontFace = F.Medium, TextSize = 11, Position = UDim2.fromOffset(42, 9), Size = UDim2.new(1, -48, 0, 13),
         TextTruncate = Enum.TextTruncate.AtEnd, Parent = foot})
+    local displayRevealed = false
+    displayName.InputBegan:Connect(function(i)
+        if not isPress(i) then return end
+        displayRevealed = not displayRevealed
+        displayName.Text = displayRevealed and tostring(plr.DisplayName) or maskTitle(plr.DisplayName)
+    end)
     local keyHint = text({Text = "Menu key: " .. keyName(self.Key), TextSize = 10, TextColor3 = C.Muted, Position = UDim2.fromOffset(42, 23),
         Size = UDim2.new(1, -48, 0, 12), Parent = foot})
     table.insert(self.Redraws, function() keyHint.Text = "Menu key: " .. keyName(self.Key) end)
