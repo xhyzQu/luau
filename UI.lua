@@ -2097,17 +2097,6 @@ function Vanta:Window(opts)
     loadFonts()
     local self = setmetatable({}, Window)
     self.Title, self.Subtitle = tostring(opts.Title or "Catn Hub"), tostring(opts.Subtitle or "")
-    self.TitleRevealed, self.TitleLabels = false, {}
-    self.RefreshTitle = function()
-        local shown = self.TitleRevealed and self.Title or maskTitle(self.Title)
-        for _, label in ipairs(self.TitleLabels) do
-            if label.Parent then label.Text = shown end
-        end
-    end
-    self.RevealTitle = function()
-        self.TitleRevealed = not self.TitleRevealed
-        self:RefreshTitle()
-    end
     self.Key = (typeof(opts.Key) == "EnumItem" and opts.Key.EnumType == Enum.KeyCode) and opts.Key or Enum.KeyCode.RightControl
     self.OnDestroy = opts.OnDestroy
     self.Tabs, self.Flags, self.Conns, self.Redraws, self.Index, self.Binds, self.Toggles = {}, {}, {}, {}, {}, {}, {}
@@ -2152,10 +2141,8 @@ function Vanta:Window(opts)
     local markL = text({Text = self.Title:sub(1, 1):upper(), FontFace = F.SemiBold, TextSize = 12, TextColor3 = self.OnAccent,
         TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), Parent = mark})
     table.insert(self.Redraws, function() mark.BackgroundColor3, markL.TextColor3 = self.Accent, self.OnAccent end)
-    local headerTitle = text({Text = maskTitle(self.Title), FontFace = F.SemiBold, TextSize = 13, Position = UDim2.fromOffset(38, 8), Size = UDim2.new(1, -44, 0, 14),
+    text({Text = self.Title, FontFace = F.SemiBold, TextSize = 13, Position = UDim2.fromOffset(38, 8), Size = UDim2.new(1, -44, 0, 14),
         TextTruncate = Enum.TextTruncate.AtEnd, Parent = brand})
-    self.TitleLabels[#self.TitleLabels + 1] = headerTitle
-    headerTitle.InputBegan:Connect(function(i) if isPress(i) then self:RevealTitle() end end)
     text({Text = self.Subtitle, FontFace = F.Mono, TextSize = 10, TextColor3 = C.Muted, Position = UDim2.fromOffset(38, 23), Size = UDim2.new(1, -44, 0, 12),
         TextTruncate = Enum.TextTruncate.AtEnd, Parent = brand})
 
@@ -2176,8 +2163,14 @@ function Vanta:Window(opts)
         local ok, img = pcall(Players.GetUserThumbnailAsync, Players, plr.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
         if ok and av.Parent then av.Image = img end
     end)
-    text({Text = plr.DisplayName, FontFace = F.Medium, TextSize = 11, Position = UDim2.fromOffset(42, 9), Size = UDim2.new(1, -48, 0, 13),
+    local displayName = text({Text = maskTitle(plr.DisplayName), FontFace = F.Medium, TextSize = 11, Position = UDim2.fromOffset(42, 9), Size = UDim2.new(1, -48, 0, 13),
         TextTruncate = Enum.TextTruncate.AtEnd, Parent = foot})
+    local displayRevealed = false
+    displayName.InputBegan:Connect(function(i)
+        if not isPress(i) then return end
+        displayRevealed = not displayRevealed
+        displayName.Text = displayRevealed and tostring(plr.DisplayName) or maskTitle(plr.DisplayName)
+    end)
     local keyHint = text({Text = "Menu key: " .. keyName(self.Key), TextSize = 10, TextColor3 = C.Muted, Position = UDim2.fromOffset(42, 23),
         Size = UDim2.new(1, -48, 0, 12), Parent = foot})
     table.insert(self.Redraws, function() keyHint.Text = "Menu key: " .. keyName(self.Key) end)
@@ -2261,9 +2254,7 @@ function Vanta:Window(opts)
         AutomaticSize = Enum.AutomaticSize.X, Parent = launcher()}, {corner(5), stroke(), pad(9, 9, 0, 0),
         list(6, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center)})
     local dot = new("Frame", {BackgroundColor3 = C.Muted, Size = UDim2.fromOffset(6, 6), LayoutOrder = 1, Parent = pill}, {corner(3)})
-    local pillTitle = text({Text = maskTitle(self.Title), FontFace = F.Medium, TextSize = 11, Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, Parent = pill})
-    self.TitleLabels[#self.TitleLabels + 1] = pillTitle
-    pillTitle.InputBegan:Connect(function(i) if isPress(i) then self:RevealTitle() end end)
+    text({Text = self.Title, FontFace = F.Medium, TextSize = 11, Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, Parent = pill})
     self.Pill = pill
     self.PaintPill = function()
         dot.BackgroundColor3 = self.Badge and C.Good or (self.Open and self.Accent or C.Muted)
